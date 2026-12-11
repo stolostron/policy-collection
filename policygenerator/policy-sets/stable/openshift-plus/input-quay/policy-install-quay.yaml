@@ -101,3 +101,62 @@ spec:
       managed: true
     - managed: true
       kind: tls
+    # Size the instance for standard worker profiles: quay-operator 5.x
+    # defaults request roughly 11 CPU across components (quay-app 2000m
+    # with HPA min 2, clair 2000m x 2, mirror 500m x 2, three 500m
+    # datastores, 1000m migration job), which cannot schedule beside the
+    # rest of the stack on the reference three-worker cluster shape.
+    # Overrides use the supported QuayRegistry API: bounded requests per
+    # component, single replicas for the non-HA services, no HPA so the
+    # pinned replica stays authoritative.
+    - kind: quay
+      managed: true
+      overrides:
+        replicas: 1
+        resources:
+          requests:
+            cpu: 1000m
+            memory: 2Gi
+    - kind: postgres
+      managed: true
+      overrides:
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+    - kind: clair
+      managed: true
+      overrides:
+        replicas: 1
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+    - kind: clairpostgres
+      managed: true
+      overrides:
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+    - kind: redis
+      managed: true
+      overrides:
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+    - kind: mirror
+      managed: true
+      overrides:
+        replicas: 1
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+    - kind: cache
+      managed: true
+    - kind: horizontalpodautoscaler
+      managed: false
+    - kind: route
+      managed: true
